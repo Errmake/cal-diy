@@ -60,7 +60,11 @@ jobs:
         run: echo "tag=$(date +%Y%m%d)-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Login en GHCR
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       # Los secretos de compilación son de relleno: los reales se ponen en Coolify al arrancar.
       - name: Compilar
@@ -72,6 +76,8 @@ jobs:
             --build-arg NEXT_PUBLIC_LICENSE_CONSENT=agree \
             --build-arg CALCOM_TELEMETRY_DISABLED=1 \
             --build-arg MAX_OLD_SPACE_SIZE=6144 \
+            --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
+            --label org.opencontainers.image.description="Cal.diy compilado desde calcom/cal.diy" \
             -t $IMAGE:${{ steps.v.outputs.tag }} -t $IMAGE:latest .
 
       - name: Subir imagen
