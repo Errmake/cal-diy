@@ -3,8 +3,8 @@
 # Dominio del servicio "calcom": https://meetwith.errmake.dev:3000  (el :3000 indica el puerto interno)
 services:
   calcom:
-    # Sustituir por la etiqueta exacta que imprima el workflow (fecha-commit), no usar latest.
-    image: ghcr.io/errmake/cal-diy:latest
+    # Etiqueta fija (fecha-commit). Para actualizar: relanzar el workflow y cambiar aquí la etiqueta.
+    image: ghcr.io/errmake/cal-diy:20261213-ae027bb
     platform: linux/amd64
     environment:
       - SERVICE_URL_CALCOM_3000
