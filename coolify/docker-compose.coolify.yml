@@ -1,0 +1,67 @@
+# Recurso de Coolify: Proyecto "portfolio" (o uno nuevo "agenda") > + New > Docker Compose Empty.
+# Pegar esto. Coolify genera solo las contraseñas y claves (variables SERVICE_*).
+# Dominio del servicio "calcom": https://meetwith.errmake.dev:3000  (el :3000 indica el puerto interno)
+services:
+  calcom:
+    # Sustituir por la etiqueta exacta que imprima el workflow (fecha-commit), no usar latest.
+    image: ghcr.io/errmake/cal-diy:latest
+    platform: linux/amd64
+    environment:
+      - SERVICE_URL_CALCOM_3000
+      - NODE_ENV=production
+      - NEXT_PUBLIC_LICENSE_CONSENT=agree
+      - NEXT_PUBLIC_WEBAPP_URL=${SERVICE_URL_CALCOM}
+      - NEXT_PUBLIC_WEBSITE_URL=${SERVICE_URL_CALCOM}
+      - NEXT_PUBLIC_API_V2_URL=${SERVICE_URL_CALCOM}/api/v2
+      - NEXTAUTH_URL=${SERVICE_URL_CALCOM}/api/auth
+      - NEXTAUTH_SECRET=${SERVICE_BASE64_64_NEXTAUTH}
+      # Clave AES-256: 32 caracteres. NO cambiarla después o se pierden las credenciales guardadas.
+      - CALENDSO_ENCRYPTION_KEY=${SERVICE_BASE64_CALCOMKEY}
+      - CRON_API_KEY=${SERVICE_PASSWORD_64_CRON}
+      - POSTGRES_USER=${SERVICE_USER_POSTGRES}
+      - POSTGRES_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
+      - POSTGRES_DB=calendso
+      - DATABASE_HOST=postgresql:5432
+      - DATABASE_URL=postgresql://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@postgresql:5432/calendso
+      - DATABASE_DIRECT_URL=postgresql://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@postgresql:5432/calendso
+      - ALLOWED_HOSTNAMES="meetwith.errmake.dev"
+      - CALCOM_TELEMETRY_DISABLED=1
+      # Solo Marcos: el asistente inicial crea el admin; luego nadie puede registrarse.
+      - NEXT_PUBLIC_DISABLE_SIGNUP=true
+      # Notificaciones push (generar en la terminal del servidor, ver PLAN.md)
+      - NEXT_PUBLIC_VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
+      # Correo saliente (rellenar en la pestaña Environment Variables de Coolify)
+      # Gmail con contraseña de aplicación: EMAIL_FROM y EMAIL_SERVER_USER = tu dirección de Gmail
+      - EMAIL_FROM=${EMAIL_FROM}
+      - EMAIL_FROM_NAME=${EMAIL_FROM_NAME:-Marcos}
+      - EMAIL_SERVER_HOST=${EMAIL_SERVER_HOST:-smtp.gmail.com}
+      - EMAIL_SERVER_PORT=${EMAIL_SERVER_PORT:-465}
+      - EMAIL_SERVER_USER=${EMAIL_SERVER_USER}
+      - EMAIL_SERVER_PASSWORD=${EMAIL_SERVER_PASSWORD}
+      # Fase 2: Google Calendar (JSON de credenciales OAuth de Google Cloud)
+      - GOOGLE_API_CREDENTIALS=${GOOGLE_API_CREDENTIALS:-}
+      - GOOGLE_LOGIN_ENABLED=false
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000 || exit 1"]
+      interval: 30s
+      timeout: 20s
+      retries: 10
+      start_period: 180s
+
+  postgresql:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=${SERVICE_USER_POSTGRES}
+      - POSTGRES_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
+      - POSTGRES_DB=calendso
+    volumes:
+      - calcom-postgresql-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 20s
+      retries: 10
